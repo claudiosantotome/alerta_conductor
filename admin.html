@@ -1,25 +1,69 @@
 <!DOCTYPE html>
 <html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Admin - Alerta Conductor</title>
+<title>ADMIN COMPLETO - Alerta Conductor</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<style>body{font-family:Arial;margin:0;background:#f2f2f2}header{background:#111;color:#fff;padding:15px}header h1{margin:0;font-size:22px}.box{background:#fff;margin:12px;padding:12px;border-radius:10px}#map{height:320px;border-radius:10px}table{width:100%;border-collapse:collapse}td,th{border-bottom:1px solid #ddd;padding:8px;text-align:left;font-size:14px}img.foto{width:70px;height:70px;object-fit:cover;border-radius:8px}.chat{max-height:200px;overflow:auto;background:#fafafa;padding:10px;border-radius:8px}.msg{padding:8px;background:#e8f0ff;border-radius:8px;margin-bottom:6px}</style>
-</head><body>
-<header><h1>🛡️ ADMIN - Alerta Conductor</h1><p>Mapa, registros, fotos, chat y suscripción</p></header>
-<div class="box"><h2>📍 Mapa en vivo</h2><div id="map"></div></div>
-<div class="box"><h2>👥 Conductores registrados</h2><table><tr><th>Foto</th><th>Nombre</th><th>Patente</th><th>Ubicación</th><th>Suscripción</th></tr><tbody id="tabla"></tbody></table></div>
-<div class="box"><h2>💬 Chat / Mensajes</h2><div class="chat" id="chat"></div><input id="texto" placeholder="Escribí un mensaje para todos..." style="width:75%;padding:10px"><button onclick="enviar()" style="padding:10px">Enviar</button></div>
+<style>
+body{font-family:Arial;margin:0;background:#f0f2f5}header{background:#111;color:#fff;padding:14px}header h1{margin:0;font-size:22px}
+nav{display:flex;gap:6px;flex-wrap:wrap;padding:10px;background:#fff;position:sticky;top:0;z-index:999}
+nav button{padding:11px 13px;border:0;border-radius:20px;background:#111;color:#fff;font-weight:bold;cursor:pointer;font-size:13px}
+nav button.act{background:#e11d48}
+.box{background:#fff;margin:12px;padding:14px;border-radius:12px}
+#map{height:420px;border-radius:10px}
+.card{border:1px solid #ddd;border-radius:12px;padding:12px;margin-bottom:10px;display:flex;gap:12px}
+.card img{width:76px;height:76px;object-fit:cover;border-radius:50%}
+.on{color:green;font-weight:bold}.off{color:#c00;font-weight:bold}
+.btn{padding:8px 10px;border:0;border-radius:8px;background:#2563eb;color:#fff;cursor:pointer;margin:2px}
+.btn2{background:#e11d48}.btn3{background:#f59e0b}.btn4{background:#16a34a}
+input,select{padding:10px;width:95%;border-radius:8px;border:1px solid #ccc;margin-bottom:8px}
+.alerta{background:#ffe4e6;border-left:6px solid red;padding:12px;border-radius:8px;margin-bottom:8px}
+.sos{position:fixed;top:0;left:0;right:0;background:red;color:#fff;padding:16px;text-align:center;font-size:20px;font-weight:bold;z-index:9999;display:none}
+.zona{background:#fef3c7;padding:10px;border-radius:8px;margin-bottom:8px}
+.chatbox{background:#f8f8f8;padding:10px;border-radius:8px;margin-bottom:8px}
+</style></head><body>
+<div id="sosBanner" class="sos">🚨 ¡¡SOS!! <span id="sosTexto"></span> <button onclick="cerrarSOS()" style="padding:8px 14px;border:0;border-radius:8px;background:#fff;font-weight:bold">VER UBICACIÓN</button></div>
+<header><h1>🛡️ ADMIN COMPLETO - Alerta Conductor</h1><p>Santo Tomé - Santa Fe | Panel del dueño</p><button class="btn btn2" onclick="simularSOS()">🔴 PROBAR BOTÓN SOS</button></header>
+<nav>
+<button onclick="ver('choferes',this)" class="act">👥 CHOFERES</button>
+<button onclick="ver('mapa',this)">📍 MAPA EN VIVO</button>
+<button onclick="ver('zonas',this)">⚠️ ZONAS PELIGROSAS</button>
+<button onclick="ver('alertas',this)">🚨 ALERTAS / SOS</button>
+<button onclick="ver('chat',this)">💬 CHAT</button>
+<button onclick="ver('subs',this)">💳 SUSCRIPCIONES</button>
+</nav>
+<div id="choferes" class="box"><h2>👥 Todos los Choferes Registrados</h2><input id="buscar" placeholder="🔍 Buscar por nombre, patente o teléfono..." oninput="filtrar()"><div id="lista"></div></div>
+<div id="mapa" class="box" style="display:none"><h2>📍 Mapa en vivo - Solo ACTIVOS</h2><p>🟢 Verde = Conectado ahora | 🔴 Rojo = Desconectado</p><div id="map"></div></div>
+<div id="zonas" class="box" style="display:none"><h2>⚠️ Edición de Zonas Peligrosas</h2><p><b>Cómo se hace:</b> Andá a MAPA, hacé click donde querés marcar zona peligrosa. Esa zona le va a aparecer en rojo a todos los choferes suscriptos.</p><input id="nombreZona" placeholder="Ej: Ruta 19 - Zona de robos"><select id="tipoZona"><option>🚨 Zona de robos</option><option>🚧 Zona de accidente</option><option>👮 Control policial</option><option>🌧️ Zona inundable</option></select><button class="btn btn2" onclick="activarModoZona()">✏️ ACTIVAR MODO DIBUJAR ZONA - Después tocá el mapa</button><p id="modoZona" style="font-weight:bold;color:red"></p><h3>Zonas creadas:</h3><div id="listaZonas"></div></div>
+<div id="alertas" class="box" style="display:none"><h2>🚨 Alertas y SOS</h2><div id="listaAlertas"></div></div>
+<div id="chat" class="box" style="display:none"><h2>💬 Todas las Conversaciones</h2><div id="listaChat"></div></div>
+<div id="subs" class="box" style="display:none"><h2>💳 Suscripciones - Detalle Completo</h2><div id="listaSubs"></div></div>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
 let map=L.map('map').setView([-31.65,-60.71],13);
 L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(map);
-let datos=JSON.parse(localStorage.getItem('conductores')||'[]');
-if(datos.length==0){datos=[
-{nombre:'Demo - Juan Pérez',patente:'ABC123',foto:'https://via.placeholder.com/70',lat:-31.65,lng:-60.71,sub:'✅ Activa'},
-{nombre:'Demo - María López',patente:'XYZ789',foto:'https://via.placeholder.com/70',lat:-31.66,lng:-60.72,sub:'⚠️ Vence hoy'}];}
-datos.forEach(c=>{L.marker([c.lat,c.lng]).addTo(map).bindPopup(c.nombre+' - '+c.patente);
-document.getElementById('tabla').innerHTML+=`<tr><td><img class="foto" src="${c.foto}"></td><td>${c.nombre}</td><td>${c.patente}</td><td>${c.lat}, ${c.lng}</td><td>${c.sub}</td></tr>`;});
-let chats=JSON.parse(localStorage.getItem('chat')||'["Hola, estoy en Santo Tomé","Alerta en Ruta 19"]');
-function mostrar(){document.getElementById('chat').innerHTML=chats.map(m=>`<div class="msg">${m}</div>`).join('');}
-mostrar();
-function enviar(){let t=document.getElementById('texto').value;if(!t)return;chats.push('ADMIN: '+t);localStorage.setItem('chat',JSON.stringify(chats));document.getElementById('texto').value='';mostrar();}
+let modoZona=false;
+let choferes=[
+{id:1,nombre:'Juan Pérez',tel:'342-5111111',dni:'30111222',auto:'Chevrolet Corsa Gris',patente:'ABC123',foto:'https://i.pravatar.cc/100?img=12',lat:-31.65,lng:-60.71,online:true,plan:'MENSUAL $5000',inicio:'01/11/2026',vence:'01/12/2026',permanencia:'1 mes',estado:'ACTIVA',ultima:'Hace 2 min',dir:'Av. 7 de Marzo 1234, Santo Tomé',bloqueado:0},
+{id:2,nombre:'María López',tel:'342-5222222',dni:'32111333',auto:'Fiat Siena Blanco',patente:'XYZ789',foto:'https://i.pravatar.cc/100?img=32',lat:-31.66,lng:-60.72,online:false,plan:'TRIMESTRAL $12000',inicio:'01/10/2026',vence:'01/01/2027',permanencia:'3 meses',estado:'VENCE HOY',ultima:'Hace 1 hora',dir:'Mitre 456, Santo Tomé',bloqueado:0},
+{id:3,nombre:'Carlos Gómez',tel:'342-5333333',dni:'28111444',auto:'Renault Logan Negro',patente:'DEF456',foto:'https://i.pravatar.cc/100?img=53',lat:-31.64,lng:-60.70,online:true,plan:'ANUAL $40000',inicio:'01/01/2026',vence:'01/01/2027',permanencia:'12 meses',estado:'ACTIVA',ultima:'Hace 5 min',dir:'Belgrano 789, Santo Tomé',bloqueado:0}];
+let zonas=[]; let alertas=[{t:'🚨 Accidente en Ruta 19',q:'Juan Pérez',h:'Hace 10 min',dir:'Ruta 19 Km 5'},{t:'⚠️ Control policial Av. 7 de Marzo',q:'María López',h:'Hace 30 min',dir:'Av. 7 de Marzo y Mitre'}];
+let chats=[{de:'Juan Pérez',msg:'Hola, ¿hay zona peligrosa en Ruta 19?',h:'10:15'},{de:'María López',msg:'Se me cortó la app, ¿me ayudan?',h:'09:40'},{de:'Carlos Gómez',msg:'Gracias por el aviso de control',h:'09:10'}];
+function ver(id,btn){['choferes','mapa','alertas','chat','zonas','subs'].forEach(s=>document.getElementById(s).style.display=s==id?'block':'none');document.querySelectorAll('nav button').forEach(b=>b.classList.remove('act'));if(btn)btn.classList.add('act');if(id=='mapa')setTimeout(()=>{map.invalidateSize();dibujarMapa()},200)}
+function pintar(){
+document.getElementById('lista').innerHTML=choferes.map(c=>`<div class="card"><img src="${c.foto}"><div style="flex:1"><b>${c.nombre}</b> ${c.bloqueado?`<b style="color:red">⛔ BLOQUEADO ${c.bloqueado} DÍAS</b>`:''}<br>📱 ${c.tel} | DNI ${c.dni}<br>🚗 ${c.auto} | Patente: <b>${c.patente}</b><br>📍 ${c.dir}<br><span class="${c.online?'on':'off'}">${c.online?'🟢 CONECTADO AHORA':'🔴 DESCONECTADO'}</span> - ${c.ultima}<br>💳 ${c.plan} | ${c.estado}</div><div><button class="btn" onclick="ubicar(${c.lat},${c.lng},'${c.nombre}')">📍 Ver ubicación</button><br><button class="btn btn3" onclick="advertir('${c.nombre}')">⚠️ Llamar atención</button><br><button class="btn btn2" onclick="bloquear(${c.id})">⛔ Bloquear</button><br><button class="btn btn4" onclick="verDetalle(${c.id})">👁️ Ver datos completos</button></div></div>`).join('');
+document.getElementById('listaSubs').innerHTML=choferes.map(c=>`<div class="card"><img src="${c.foto}"><div style="flex:1"><b>${c.nombre}</b> - ${c.patente}<br><b>Plan:</b> ${c.plan}<br><b>Contrató:</b> ${c.inicio} | <b>Vence:</b> ${c.vence}<br><b>Permanencia:</b> ${c.permanencia} | <b>Estado:</b> ${c.estado}<br><b>Auto:</b> ${c.auto} | <b>Tel:</b> ${c.tel}</div><button class="btn btn4" onclick="alert('Renovado ${c.nombre}')">💳 Renovar</button></div>`).join('');
+document.getElementById('listaAlertas').innerHTML=alertas.map(a=>`<div class="alerta"><b>${a.t}</b><br>De: ${a.q} - ${a.h}<br>📍 ${a.dir}<br><button class="btn" onclick="alert('Abriendo mapa en ${a.dir}')">📍 Ver en mapa</button></div>`).join('');
+document.getElementById('listaChat').innerHTML=chats.map(ch=>`<div class="chatbox"><b>${ch.de}</b> (${ch.h})<br>${ch.msg}<br><button class="btn" onclick="alert('Respondiendo a ${ch.de}')">💬 Responder</button></div>`).join('');
+document.getElementById('listaZonas').innerHTML=zonas.length?zonas.map(z=>`<div class="zona">⚠️ <b>${z.nombre}</b> - ${z.tipo}<br>📍 Lat: ${z.lat.toFixed(4)} Lng: ${z.lng.toFixed(4)}</div>`).join(''):'<p>Todavía no hay zonas. Creá una con el botón de arriba.</p>';
+}
+function filtrar(){let q=document.getElementById('buscar').value.toLowerCase();let orig=choferes;choferes=choferes.filter(c=>(c.nombre+c.patente+c.tel).toLowerCase().includes(q));pintar();choferes=orig}
+function dibujarMapa(){map.eachLayer(l=>{if(l instanceof L.Marker||l instanceof L.Circle)map.removeLayer(l)});choferes.filter(c=>c.online).forEach(c=>{L.marker([c.lat,c.lng]).addTo(map).bindPopup(`<b>${c.nombre}</b><br>${c.patente}<br>${c.auto}<br>${c.tel}`)});zonas.forEach(z=>{L.circle([z.lat,z.lng],{color:'red',fillColor:'#f03',fillOpacity:0.4,radius:400}).addTo(map).bindPopup(`⚠️ ${z.nombre}`)})}
+function ubicar(lat,lng,n){ver('mapa',document.querySelectorAll('nav button')[1]);setTimeout(()=>{map.setView([lat,lng],16);L.marker([lat,lng]).addTo(map).bindPopup(n).openPopup()},300)}
+function verDetalle(id){let c=choferes.find(x=>x.id==id);alert(`DATOS COMPLETOS\n\nNombre: ${c.nombre}\nDNI: ${c.dni}\nTel: ${c.tel}\nDirección: ${c.dir}\nAuto: ${c.auto}\nPatente: ${c.patente}\nPlan: ${c.plan}\nInicio: ${c.inicio}\nVence: ${c.vence}\nPermanencia: ${c.permanencia}\nEstado: ${c.estado}\nConectado: ${c.online?'SI':'NO'}`)}
+function bloquear(id){let dias=prompt('¿Cuántos días querés bloquearlo? Ej: 3','3');if(dias){let c=choferes.find(x=>x.id==id);c.bloqueado=dias;pintar();alert(`⛔ ${c.nombre} bloqueado por ${dias} días`)}}
+function advertir(n){alert(`⚠️ Se envió LLAMADO DE ATENCIÓN a ${n}`)}
+function activarModoZona(){modoZona=true;document.getElementById('modoZona').innerText='✅ MODO DIBUJAR ACTIVADO - Ahora andá a MAPA y tocá donde querés la zona';ver('mapa',document.querySelectorAll('nav button')[1])}
+map.on('click',function(e){if(!modoZona)return;let nom=document.getElementById('nombreZona').value||'Zona peligrosa';let tipo=document.getElementById('tipoZona').value;zonas.push({nombre:nom,tipo:tipo,lat:e.latlng.lat,lng:e.latlng.lng});modoZona=false;document.getElementById('modoZona').innerText='✅ Zona guardada! Ya les aparece a los choferes';pintar();dibujarMapa();alert('✅ Zona peligrosa creada y publicada para los choferes')});
+function simularSOS(){let c=choferes[0];document.getElementById('sosTexto').innerText=`¡${c.nombre} apretó SOS! - ${c.patente} - ${c.dir} - Tel ${c.tel}`;document.getElementById('sosBanner').style.display='block';alertas.unshift({t:'🆘 SOS - '+c.nombre,q:c.nombre,h:'AHORA',dir:c.dir});pintar()}
+function cerrarSOS(){document.getElementById('sosBanner').style.display='none';ubicar(choferes[0].lat,choferes[0].lng,choferes[0].nombre)}
+pintar();dibujarMapa();
 </script></body></html>
