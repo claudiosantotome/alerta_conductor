@@ -1,215 +1,100 @@
 <!DOCTYPE html>
-<html lang="es">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>ALERTA CONDUCTOR</title>
-<link rel="manifest" href="manifest.json">
-<script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
+<html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Alerta Conductor - Admin</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet.draw/1.0.4/leaflet.draw.css">
 <style>
-*{box-sizing:border-box;font-family:Arial,sans-serif}
-body{margin:0;background:#0f172a;color:white;padding:10px}
-.logo{width:90px;height:90px;background:#ef4444;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:45px;margin:10px auto}
-h1{text-align:center;color:#facc15;font-size:22px;margin:5px}
-.sub{text-align:center;color:#94a3b8;font-size:13px;margin-bottom:15px}
-.card{background:#1e293b;padding:15px;border-radius:12px;margin-bottom:12px}
-input,select{width:100%;padding:12px;margin:6px 0;border-radius:8px;border:none;font-size:15px}
-button{width:100%;padding:14px;border:none;border-radius:10px;font-size:16px;font-weight:bold;cursor:pointer;margin:6px 0}
-.btn-rojo{background:#ef4444;color:white}
-.btn-verde{background:#22c55e;color:white}
-.btn-amarillo{background:#facc15;color:black}
-.btn-gris{background:#334155;color:white}
-.btn-azul{background:#3b82f6;color:white}
-.foto{width:70px;height:70px;border-radius:50%;object-fit:cover;background:#475569;display:flex;align-items:center;justify-content:center;font-size:30px;margin:auto}
-.oculto{display:none}
-.chat-box{height:180px;overflow-y:auto;background:#0f172a;padding:10px;border-radius:8px;font-size:14px}
-.msg{margin:5px 0;padding:8px;background:#334155;border-radius:8px}
-.alerta{border:3px solid #ef4444;animation:parpadeo 1s infinite}
-@keyframes parpadeo{50%{background:#7f1d1d}}
-table{width:100%;font-size:13px;border-collapse:collapse}
-td,th{border:1px solid #475569;padding:6px;text-align:left}
-.pago-card{border:2px solid #facc15}
-</style>
-</head>
-<body>
-
-<div id="app-conductor">
-<div class="logo">🚕</div>
-<h1>ALERTA CONDUCTOR</h1>
-<div class="sub">Red de ayuda entre conductores - Santo Tomé</div>
-
-<div id="pantalla-registro" class="card">
-<h3>📝 REGISTRO CONDUCTOR</h3>
-<input id="nombre" placeholder="Nombre completo">
-<input id="dni" placeholder="DNI">
-<input id="patente" placeholder="Patente del auto">
-<input id="auto" placeholder="Auto / Modelo / Color">
-<input id="telefono" placeholder="Teléfono / WhatsApp">
-<select id="emergencia">
-<option value="">Contacto de emergencia</option>
-<option>Esposa/o</option><option>Madre</option><option>Padre</option><option>Hijo/a</option><option>Hermano/a</option><option>Amigo/a</option>
-</select>
-<input id="telEmergencia" placeholder="Teléfono emergencia">
-<input id="direccion" placeholder="Dirección">
-<select id="plan">
-<option>Plan 1 mes - $5000</option>
-<option>Plan 6 meses - $25000</option>
-<option>Plan 12 meses - $45000</option>
-</select>
-<label style="font-size:13px"><input type="checkbox" id="sonido" checked style="width:auto"> Activar sonido de alerta SÍ / NO</label>
-<button class="btn-verde" onclick="registrar()">✅ REGISTRARME Y ACTIVAR</button>
-<p style="font-size:12px;color:#94a3b8;text-align:center">Al registrarte aceptás ser visible para otros conductores en caso de emergencia.</p>
+*{box-sizing:border-box}body{font-family:'Segoe UI',Arial;margin:0;background:#eef2f7;display:flex;min-height:100vh}
+aside{width:250px;background:#111827;color:#fff;padding:18px 14px;flex-shrink:0}
+.logo{display:flex;align-items:center;gap:10px;margin-bottom:20px}
+.logo div{width:48px;height:48px;background:#2563eb;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:26px}
+.logo b{font-size:18px;line-height:1.1}.logo small{color:#9ca3af;font-weight:normal}
+aside button{width:100%;text-align:left;padding:13px 12px;border:0;border-radius:10px;background:transparent;color:#e5e7eb;cursor:pointer;font-size:15px;margin-bottom:6px;display:flex;gap:10px;align-items:center}
+aside button:hover{background:#1f2937}aside button.act{background:#2563eb;color:#fff;font-weight:bold}
+aside hr{border:0;border-top:1px solid #374151;margin:14px 0}
+aside .user{display:flex;gap:10px;align-items:center;background:#1f2937;padding:10px;border-radius:10px}
+aside .user img{width:42px;height:42px;border-radius:50%;object-fit:cover}
+main{flex:1;padding:18px;overflow:auto}
+.topbar{background:#fff;padding:14px 18px;border-radius:14px;display:flex;justify-content:space-between;align-items:center;box-shadow:0 1px 4px #0001;margin-bottom:16px}
+.topbar h2{margin:0;font-size:20px}.topbar span{color:#6b7280;font-size:13px}
+.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
+.mini{background:#fff;padding:14px;border-radius:14px;box-shadow:0 1px 4px #0001}.mini b{font-size:24px}.mini p{margin:4px 0 0;color:#6b7280;font-size:13px}
+.box{background:#fff;padding:16px;border-radius:14px;box-shadow:0 1px 4px #0001;margin-bottom:16px}
+#map{height:520px;border-radius:12px}
+.card{border:1px solid #e5e7eb;border-radius:12px;padding:12px;margin-bottom:10px;display:flex;gap:12px;background:#f9fafb}
+.card img{width:68px;height:68px;object-fit:cover;border-radius:50%}
+.on{color:#16a34a;font-weight:bold}.off{color:#dc2626;font-weight:bold}
+.btn{padding:8px 11px;border:0;border-radius:8px;background:#2563eb;color:#fff;cursor:pointer;margin:2px;font-weight:600}
+.btn2{background:#dc2626}.btn3{background:#d97706}.btn4{background:#16a34a}.btngris{background:#6b7280}
+input,select{padding:11px;width:100%;border-radius:10px;border:1px solid #d1d5db;margin-bottom:8px}
+.alerta{background:#fef2f2;border-left:5px solid #dc2626;padding:12px;border-radius:10px;margin-bottom:8px}
+.sos{position:fixed;top:0;left:0;right:0;background:#dc2626;color:#fff;padding:13px;text-align:center;font-weight:bold;z-index:9999;display:none}
+.zona{background:#fffbeb;border:1px solid #fde68a;padding:12px;border-radius:10px;margin-bottom:8px}
+.chatbox{background:#f3f4f6;padding:12px;border-radius:12px;margin-bottom:8px;display:flex;gap:10px}
+.chatbox img{width:46px;height:46px;border-radius:50%;object-fit:cover}
+@media(max-width:800px){aside{width:200px}.cards{grid-template-columns:1fr 1fr}}
+</style></head><body>
+<div id="sosBanner" class="sos">🚨 SOS <span id="sosTexto"></span> <button onclick="cerrarSOS()" style="padding:7px 12px;border:0;border-radius:8px;background:#fff;font-weight:bold">VER UBICACIÓN</button></div>
+<aside>
+<div class="logo"><div>🛡️</div><div><b>ALERTA<br>CONDUCTOR</b><br><small>Panel Admin</small></div></div>
+<button onclick="ver('inicio',this)" class="act">🏠 &nbsp; Inicio / Mapa</button>
+<button onclick="ver('choferes',this)">👥 &nbsp; Choferes</button>
+<button onclick="ver('mapa',this)">📍 &nbsp; Mapa en Vivo</button>
+<button onclick="ver('zonas',this)">⚠️ &nbsp; Zonas Peligrosas</button>
+<button onclick="ver('alertas',this)">🚨 &nbsp; Alertas / SOS</button>
+<button onclick="ver('chat',this)">💬 &nbsp; Chat</button>
+<button onclick="ver('subs',this)">💳 &nbsp; Suscripciones</button>
+<hr>
+<div class="user"><img src="https://i.pravatar.cc/100?img=12"><div><b>Claudio Alberto</b><br><small style="color:#4ade80">● Administrador</small></div></div>
+<p style="font-size:12px;color:#9ca3af;margin-top:16px">Santo Tomé - Santa Fe<br>Versión PRO 2026</p>
+</aside>
+<main>
+<div class="topbar"><div><h2 id="titulo">Modo Administración</h2><span>Todo el control desde acá • Hoy es un buen día para gestionar</span></div><div><button class="btn btn2" onclick="simularSOS()">🔴 Probar SOS</button></div></div>
+<div id="inicio">
+<div class="cards"><div class="mini"><b>3</b><p>Choferes registrados</p></div><div class="mini"><b>2 🟢</b><p>Conectados ahora</p></div><div class="mini"><b>2</b><p>Alertas hoy</p></div><div class="mini"><b>$17.000</b><p>Suscripciones activas</p></div></div>
+<div class="box"><h3 style="margin:0 0 10px">🗺️ Mapa Principal</h3><div id="map"></div><p style="color:#6b7280;font-size:13px">Acá ves todo. Usá el menú de la izquierda para administrar.</p></div>
 </div>
-
-<div id="pantalla-principal" class="oculto">
-<div class="card" style="text-align:center">
-<div class="foto">👤</div>
-<h3 id="saludo">Hola</h3>
-<p id="miPatente"></p>
-<p id="miPlan" style="color:#facc15;font-weight:bold"></p>
-<p id="miUbicacion">📍 Buscando GPS...</p>
-</div>
-
-<div class="card alerta">
-<h3 style="text-align:center">🆘 ¿NECESITÁS AYUDA?</h3>
-<button class="btn-rojo" onclick="mandarSOS()">🆘 AYUDA - MANDAR ALERTA</button>
-<button class="btn-gris" onclick="estoyBien()">✅ YA ESTOY BIEN</button>
-<p style="font-size:12px;text-align:center">Al apretar AYUDA les llega a todos los conductores cerca + Admin</p>
-</div>
-
-<div class="card">
-<h3>💬 CHAT DE CONDUCTORES</h3>
-<div id="chat" class="chat-box"></div>
-<input id="mensaje" placeholder="Escribí un mensaje...">
-<button class="btn-azul" onclick="mandarChat()">ENVIAR</button>
-</div>
-
-<div class="card pago-card">
-<h3>💳 MI SUSCRIPCIÓN</h3>
-<p id="estadoPago">Sin pago registrado</p>
-<select id="planPago">
-<option>Plan 1 mes - $5000</option>
-<option>Plan 6 meses - $25000</option>
-<option>Plan 12 meses - $45000</option>
-</select>
-<button class="btn-amarillo" onclick="pagar()">💳 PAGAR SUSCRIPCIÓN</button>
-</div>
-</div>
-</div>
-
-<div id="app-admin" class="oculto">
-<div class="logo">🛡️</div>
-<h1>PANEL ADMIN</h1>
-<div class="sub">Control total - Alerta Conductor</div>
-<div class="card"><h3>📊 Conductores registrados: <span id="total">0</span></h3><div id="lista"></div></div>
-<div class="card"><h3>💬 Chat - Moderación</h3><div id="chatAdmin" class="chat-box"></div></div>
-<div class="card"><h3>🚨 Alertas</h3><div id="alertasAdmin">Sin alertas</div></div>
-<div class="card"><h3>💰 Pagos</h3><div id="pagosAdmin">Sin pagos aún</div></div>
-</div>
-
+<div id="choferes" class="box" style="display:none"><h2>👥 Choferes</h2><input id="buscar" placeholder="🔍 Buscar por nombre, patente o teléfono..." oninput="filtrar()"><div id="lista"></div></div>
+<div id="mapa" class="box" style="display:none"><h2>📍 Mapa en Vivo</h2><p>Seguimiento en tiempo real. La flecha se mueve sola.</p><div id="map2" style="height:480px;border-radius:12px"></div></div>
+<div id="zonas" class="box" style="display:none"><h2>⚠️ Zonas Peligrosas - Solo Administrador</h2><p>En el mapa principal, arriba a la izquierda tenés la herramienta ⬠ para encerrar por cuadras. Dibujás, ponés nombre y guardás. Solo vos podés crear o borrar. Al chofer le aparece un aviso chiquito en rojo: "Estás en zona peligrosa".</p><input id="nombreZona" placeholder="Ej: Barrio Las Vegas - Zona de robos"><div id="listaZonas"></div></div>
+<div id="alertas" class="box" style="display:none"><h2>🚨 Alertas / SOS</h2><div id="listaAlertas"></div></div>
+<div id="chat" class="box" style="display:none"><h2>💬 Chat</h2><div id="listaChat"></div></div>
+<div id="subs" class="box" style="display:none"><h2>💳 Suscripciones</h2><p>Renovás por 1, 2, 3, 4, 6 o 12 meses.</p><div id="listaSubs"></div></div>
+</main>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.draw/1.0.4/leaflet.draw.js"></script>
 <script>
-const socket = io('https://alerta-conductor.onrender.com');
-let miNombre = "";
-let miUbicacion = "Sin GPS";
-let conductoresGlobal = [];
-
-if(window.location.search.includes('admin=1')){
-  document.getElementById('app-conductor').classList.add('oculto');
-  document.getElementById('app-admin').classList.remove('oculto');
+let map=L.map('map').setView([-31.65,-60.71],13);L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(map);
+let drawn=new L.FeatureGroup();map.addLayer(drawn);
+let drawControl=new L.Control.Draw({edit:{featureGroup:drawn},draw:{polygon:true,rectangle:true,circle:false,marker:false,polyline:false,circlemarker:false}});
+map.addControl(drawControl);
+let choferes=[
+{id:1,nombre:'Juan Pérez',tel:'342-5111111',dni:'30111222',auto:'Chevrolet Corsa Gris',patente:'ABC123',foto:'https://i.pravatar.cc/100?img=12',lat:-31.65,lng:-60.71,online:true,plan:'MENSUAL $5000',inicio:'01/11/2026',vence:'01/12/2026',permanencia:'1 mes',estado:'ACTIVA',ultima:'Hace 2 min',dir:'Av. 7 de Marzo 1234, Santo Tomé',bloqueado:0},
+{id:2,nombre:'María López',tel:'342-5222222',dni:'32111333',auto:'Fiat Siena Blanco',patente:'XYZ789',foto:'https://i.pravatar.cc/100?img=32',lat:-31.66,lng:-60.72,online:false,plan:'TRIMESTRAL $12000',inicio:'01/10/2026',vence:'01/01/2027',permanencia:'3 meses',estado:'VENCE HOY',ultima:'Hace 1 hora',dir:'Mitre 456, Santo Tomé',bloqueado:0},
+{id:3,nombre:'Carlos Gómez',tel:'342-5333333',dni:'28111444',auto:'Renault Logan Negro',patente:'DEF456',foto:'https://i.pravatar.cc/100?img=53',lat:-31.64,lng:-60.70,online:true,plan:'ANUAL $40000',inicio:'01/01/2026',vence:'01/01/2027',permanencia:'12 meses',estado:'ACTIVA',ultima:'Hace 5 min',dir:'Belgrano 789, Santo Tomé',bloqueado:0}];
+let zonas=[{nombre:'Ruta 19 - Zona de robos',tipo:'Robos'}];
+let alertas=[{t:'🚨 Accidente en Ruta 19',q:'Juan Pérez',h:'Hace 10 min',dir:'Ruta 19 Km 5'},{t:'⚠️ Control policial Av. 7 de Marzo',q:'María López',h:'Hace 30 min',dir:'Av. 7 de Marzo y Mitre'}];
+let chats=[{de:'Juan Pérez',foto:'https://i.pravatar.cc/100?img=12',msg:'Hola, ¿hay zona peligrosa en Ruta 19?',h:'10:15'},{de:'María López',foto:'https://i.pravatar.cc/100?img=32',msg:'Se me cortó la app, ¿me ayudan?',h:'09:40'},{de:'Carlos Gómez',foto:'https://i.pravatar.cc/100?img=53',msg:'Gracias por el aviso de control',h:'09:10'}];
+let titulos={inicio:'Modo Administración',choferes:'Choferes',mapa:'Mapa en Vivo',zonas:'Zonas Peligrosas',alertas:'Alertas / SOS',chat:'Chat',subs:'Suscripciones'};
+function ver(id,btn){['inicio','choferes','mapa','alertas','chat','zonas','subs'].forEach(s=>{let e=document.getElementById(s);if(e)e.style.display=s==id?'block':'none'});document.querySelectorAll('aside button').forEach(b=>b.classList.remove('act'));if(btn)btn.classList.add('act');document.getElementById('titulo').innerText=titulos[id];if(id=='inicio'||id=='mapa')setTimeout(()=>{map.invalidateSize();dibujarMapa()},200)}
+function pintar(){
+document.getElementById('lista').innerHTML=choferes.map(c=>`<div class="card"><img src="${c.foto}"><div style="flex:1"><b>${c.nombre}</b> ${c.bloqueado?`<b style="color:red">⛔ BLOQUEADO ${c.bloqueado} DÍAS</b>`:''}<br>📱 ${c.tel} | DNI ${c.dni}<br>🚗 ${c.auto} | Patente: <b>${c.patente}</b><br>📍 ${c.dir}<br><span class="${c.online?'on':'off'}">${c.online?'🟢 CONECTADO':'🔴 DESCONECTADO'}</span> - ${c.ultima}<br>💳 ${c.plan} | ${c.estado}</div><div><button class="btn" onclick="ubicar(${c.lat},${c.lng},'${c.nombre}')">📍 Ubicación</button><br><button class="btn btn3" onclick="advertir('${c.nombre}')">⚠️ Atención</button><br><button class="btn btn2" onclick="bloquear(${c.id})">⛔ Bloquear</button><br><button class="btn btn4" onclick="verDetalle(${c.id})">👁️ Datos</button></div></div>`).join('');
+document.getElementById('listaSubs').innerHTML=choferes.map(c=>`<div class="card"><img src="${c.foto}"><div style="flex:1"><b>${c.nombre}</b> - ${c.patente}<br><b>Plan:</b> ${c.plan}<br><b>Inicio:</b> ${c.inicio} | <b>Vence:</b> ${c.vence}<br><b>Permanencia:</b> ${c.permanencia} | <b>Estado:</b> ${c.estado}<br>🚗 ${c.auto} | 📱 ${c.tel}</div><div><label style="font-size:13px">Renovar por:</label><select id="ren${c.id}"><option>1 mes</option><option>2 meses</option><option>3 meses</option><option>4 meses</option><option>6 meses</option><option>12 meses</option></select><button class="btn btn4" onclick="renovar(${c.id})">💳 Renovar</button></div></div>`).join('');
+document.getElementById('listaAlertas').innerHTML=alertas.map(a=>`<div class="alerta"><b>${a.t}</b><br>De: ${a.q} - ${a.h}<br>📍 ${a.dir}</div>`).join('');
+document.getElementById('listaChat').innerHTML=chats.map(ch=>`<div class="chatbox"><img src="${ch.foto}"><div><b>${ch.de}</b> <small>${ch.h}</small><br>${ch.msg}<br><button class="btn" onclick="alert('Respondiendo a ${ch.de}')">Responder</button></div></div>`).join('');
+document.getElementById('listaZonas').innerHTML=zonas.map((z,i)=>`<div class="zona">⚠️ <b>${z.nombre}</b> - ${z.tipo} &nbsp; <button class="btn btn2" onclick="borrarZona(${i})">Eliminar</button></div>`).join('');
 }
-
-if(navigator.geolocation){
-  navigator.geolocation.watchPosition(p=>{
-    miUbicacion = `📍 Lat: ${p.coords.latitude.toFixed(5)}, Lng: ${p.coords.longitude.toFixed(5)}`;
-    let el = document.getElementById('miUbicacion'); if(el) el.innerText = miUbicacion;
-  });
-}
-
-function registrar(){
-  miNombre = document.getElementById('nombre').value;
-  let datos = {
-    nombre: miNombre,
-    dni: document.getElementById('dni').value,
-    patente: document.getElementById('patente').value,
-    auto: document.getElementById('auto').value,
-    telefono: document.getElementById('telefono').value,
-    emergencia: document.getElementById('emergencia').value,
-    telEmergencia: document.getElementById('telEmergencia').value,
-    direccion: document.getElementById('direccion').value,
-    plan: document.getElementById('plan').value,
-    sonido: document.getElementById('sonido').checked,
-    ubicacion: miUbicacion,
-    fecha: new Date().toLocaleString('es-AR')
-  };
-  if(!miNombre || !datos.patente){ alert('Completá nombre y patente'); return; }
-  socket.emit('registro', datos);
-  document.getElementById('pantalla-registro').classList.add('oculto');
-  document.getElementById('pantalla-principal').classList.remove('oculto');
-  document.getElementById('saludo').innerText = 'Hola, ' + miNombre;
-  document.getElementById('miPatente').innerText = datos.auto + ' - ' + datos.patente;
-  document.getElementById('miPlan').innerText = datos.plan;
-  alert('¡Registrado! Ya estás conectado a la red.');
-}
-
-function mandarSOS(){
-  if(!confirm('¿MANDAR ALERTA DE AYUDA A TODOS?')) return;
-  socket.emit('sos', { nombre: miNombre, ubicacion: miUbicacion, hora: new Date().toLocaleTimeString('es-AR'), patente: document.getElementById('patente').value });
-  alert('ALERTA ENVIADA. Ayuda en camino.');
-}
-
-function estoyBien(){
-  socket.emit('estoy_bien', { nombre: miNombre });
-  alert('Avisaste que estás bien.');
-}
-
-function mandarChat(){
-  let m = document.getElementById('mensaje').value;
-  if(!m) return;
-  socket.emit('chat', { autor: miNombre || 'Anónimo', texto: m, hora: new Date().toLocaleTimeString('es-AR') });
-  document.getElementById('mensaje').value = '';
-}
-
-function pagar(){
-  let plan = document.getElementById('planPago').value;
-  socket.emit('pago', { conductorId: miNombre, plan: plan });
-  document.getElementById('estadoPago').innerText = 'Pago enviado: ' + plan + ' - Esperando confirmación Admin';
-  alert('Pago enviado. El Admin lo va a confirmar.');
-}
-
-socket.on('init', (data)=>{
-  conductoresGlobal = data.conductores || [];
-  actualizarAdmin();
-  (data.chats||[]).forEach(mostrarChat);
-});
-socket.on('actualizar_conductores', (lista)=>{ conductoresGlobal = lista; actualizarAdmin(); });
-socket.on('nuevo_chat', mostrarChat);
-socket.on('ALERTA_SOS', (d)=>{
-  document.getElementById('alertasAdmin').innerHTML = `<b style="color:#ef4444">🚨 ${d.nombre} - ${d.patente} - ${d.ubicacion} - ${d.hora}</b>`;
-  if(document.getElementById('sonido')?.checked){
-    let a = new Audio('https://actions.google.com/sounds/v1/alarms/alarm_clock.ogg'); a.play().catch(()=>{});
-  }
-  alert(`🚨 ALERTA SOS: ${d.nombre} necesita ayuda - ${d.ubicacion}`);
-});
-socket.on('ESTOY_BIEN', (d)=>{ alert(`✅ ${d.nombre} ya está bien`); });
-socket.on('pago_recibido', (d)=>{
-  document.getElementById('pagosAdmin').innerHTML = `💰 ${d.conductorId} pagó ${d.plan} - Vence: ${d.vence}`;
-  alert(`💰 PAGO RECIBIDO: ${d.conductorId} - ${d.plan}`);
-});
-
-function mostrarChat(m){
-  let div = document.createElement('div'); div.className='msg'; div.innerText = `${m.hora} - ${m.autor}: ${m.texto}`;
-  document.getElementById('chat')?.appendChild(div);
-  document.getElementById('chatAdmin')?.appendChild(div.cloneNode(true));
-}
-function actualizarAdmin(){
-  document.getElementById('total').innerText = conductoresGlobal.length;
-  let html = '<table><tr><th>Nombre</th><th>Patente</th><th>Tel</th><th>Plan</th><th>Ubicación</th></tr>';
-  conductoresGlobal.forEach(c=>{
-    html += `<tr><td>${c.nombre}</td><td>${c.patente}</td><td>${c.telefono}</td><td>${c.plan||''} ${c.suscripcion||''}</td><td>${c.ubicacion||''}</td></tr>`;
-  });
-  html += '</table>';
-  document.getElementById('lista').innerHTML = html;
-}
-</script>
-</body>
-</html>
+function filtrar(){let q=document.getElementById('buscar').value.toLowerCase();let f=choferes.filter(c=>(c.nombre+c.patente+c.tel).toLowerCase().includes(q));document.getElementById('lista').innerHTML=f.map(c=>`<div class="card"><img src="${c.foto}"><div><b>${c.nombre}</b><br>${c.patente} - ${c.tel}</div></div>`).join('');}
+function dibujarMapa(){map.eachLayer(l=>{if(l instanceof L.Marker)map.removeLayer(l)});choferes.filter(c=>c.online).forEach(c=>{L.marker([c.lat,c.lng]).addTo(map).bindPopup(`<b>${c.nombre}</b><br>${c.patente}<br>${c.auto}`)})}
+function ubicar(lat,lng,n){ver('inicio',document.querySelectorAll('aside button')[0]);setTimeout(()=>{map.setView([lat,lng],16);L.marker([lat,lng]).addTo(map).bindPopup(n).openPopup()},300)}
+function verDetalle(id){let c=choferes.find(x=>x.id==id);alert(`DATOS COMPLETOS\nNombre: ${c.nombre}\nDNI: ${c.dni}\nTel: ${c.tel}\nDirección: ${c.dir}\nAuto: ${c.auto}\nPatente: ${c.patente}\nPlan: ${c.plan}\nInicio: ${c.inicio}\nVence: ${c.vence}\nPermanencia: ${c.permanencia}`)}
+function bloquear(id){let d=prompt('¿Cuántos días? Elegí: 1, 3, 7, 15 o 30','7');if(d){let c=choferes.find(x=>x.id==id);c.bloqueado=d;pintar();alert(`⛔ ${c.nombre} bloqueado ${d} días`)}}
+function advertir(n){let m=prompt('Motivo:\n1 - Mal uso de la app\n2 - Vocabulario\n3 - Faltó a un viaje\n4 - Otro\nEscribí el número','1');alert(`⚠️ Llamado de atención enviado a ${n} - Motivo ${m}`)}
+function renovar(id){let v=document.getElementById('ren'+id).value;let c=choferes.find(x=>x.id==id);c.permanencia=v;c.plan=v.toUpperCase();pintar();alert(`✅ ${c.nombre} renovado por ${v}`)}
+function borrarZona(i){if(confirm('¿Borrar esta zona?')){zonas.splice(i,1);pintar()}}
+map.on(L.Draw.Event.CREATED,function(e){let nom=document.getElementById('nombreZona').value||prompt('Nombre de la zona peligrosa:','Zona peligrosa');if(!nom)nom='Zona peligrosa';drawn.addLayer(e.layer);zonas.push({nombre:nom,tipo:'Zona marcada por admin'});pintar();alert('✅ Zona guardada. A los choferes les aparece el aviso en rojo.')});
+function simularSOS(){let c=choferes[0];document.getElementById('sosTexto').innerText=` ${c.nombre} apretó SOS - ${c.patente} - ${c.dir} - ${c.tel}`;document.getElementById('sosBanner').style.display='block';alertas.unshift({t:'🆘 SOS - '+c.nombre,q:c.nombre,h:'AHORA',dir:c.dir});pintar()}
+function cerrarSOS(){document.getElementById('sosBanner').style.display='none';ubicar(choferes[0].lat,choferes[0].lng,choferes[0].nombre)}
+setInterval(()=>{choferes.forEach(c=>{if(c.online){c.lat+=(Math.random()-0.5)*0.001;c.lng+=(Math.random()-0.5)*0.001}});if(document.getElementById('inicio').style.display!=='none')dibujarMapa()},3000);
+pintar();dibujarMapa();
+</script></body></html>
