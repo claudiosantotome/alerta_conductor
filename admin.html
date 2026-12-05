@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Admin - Alerta Conductor</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>body{font-family:Arial;margin:0;background:#f2f2f2}header{background:#111;color:#fff;padding:15px}header h1{margin:0;font-size:22px}.box{background:#fff;margin:12px;padding:12px;border-radius:10px}#map{height:320px;border-radius:10px}table{width:100%;border-collapse:collapse}td,th{border-bottom:1px solid #ddd;padding:8px;text-align:left;font-size:14px}img.foto{width:70px;height:70px;object-fit:cover;border-radius:8px}.chat{max-height:200px;overflow:auto;background:#fafafa;padding:10px;border-radius:8px}.msg{padding:8px;background:#e8f0ff;border-radius:8px;margin-bottom:6px}</style>
+</head><body>
+<header><h1>🛡️ ADMIN - Alerta Conductor</h1><p>Mapa, registros, fotos, chat y suscripción</p></header>
+<div class="box"><h2>📍 Mapa en vivo</h2><div id="map"></div></div>
+<div class="box"><h2>👥 Conductores registrados</h2><table><tr><th>Foto</th><th>Nombre</th><th>Patente</th><th>Ubicación</th><th>Suscripción</th></tr><tbody id="tabla"></tbody></table></div>
+<div class="box"><h2>💬 Chat / Mensajes</h2><div class="chat" id="chat"></div><input id="texto" placeholder="Escribí un mensaje para todos..." style="width:75%;padding:10px"><button onclick="enviar()" style="padding:10px">Enviar</button></div>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+let map=L.map('map').setView([-31.65,-60.71],13);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(map);
+let datos=JSON.parse(localStorage.getItem('conductores')||'[]');
+if(datos.length==0){datos=[
+{nombre:'Demo - Juan Pérez',patente:'ABC123',foto:'https://via.placeholder.com/70',lat:-31.65,lng:-60.71,sub:'✅ Activa'},
+{nombre:'Demo - María López',patente:'XYZ789',foto:'https://via.placeholder.com/70',lat:-31.66,lng:-60.72,sub:'⚠️ Vence hoy'}];}
+datos.forEach(c=>{L.marker([c.lat,c.lng]).addTo(map).bindPopup(c.nombre+' - '+c.patente);
+document.getElementById('tabla').innerHTML+=`<tr><td><img class="foto" src="${c.foto}"></td><td>${c.nombre}</td><td>${c.patente}</td><td>${c.lat}, ${c.lng}</td><td>${c.sub}</td></tr>`;});
+let chats=JSON.parse(localStorage.getItem('chat')||'["Hola, estoy en Santo Tomé","Alerta en Ruta 19"]');
+function mostrar(){document.getElementById('chat').innerHTML=chats.map(m=>`<div class="msg">${m}</div>`).join('');}
+mostrar();
+function enviar(){let t=document.getElementById('texto').value;if(!t)return;chats.push('ADMIN: '+t);localStorage.setItem('chat',JSON.stringify(chats));document.getElementById('texto').value='';mostrar();}
+</script></body></html>
