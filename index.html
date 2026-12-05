@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ALERTA CONDUCTOR</title>
+<link rel="manifest" href="manifest.json">
+<script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
+<style>
+*{box-sizing:border-box;font-family:Arial,sans-serif}
+body{margin:0;background:#0f172a;color:white;padding:10px}
+.logo{width:90px;height:90px;background:#ef4444;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:45px;margin:10px auto}
+h1{text-align:center;color:#facc15;font-size:22px;margin:5px}
+.sub{text-align:center;color:#94a3b8;font-size:13px;margin-bottom:15px}
+.card{background:#1e293b;padding:15px;border-radius:12px;margin-bottom:12px}
+input,select{width:100%;padding:12px;margin:6px 0;border-radius:8px;border:none;font-size:15px}
+button{width:100%;padding:14px;border:none;border-radius:10px;font-size:16px;font-weight:bold;cursor:pointer;margin:6px 0}
+.btn-rojo{background:#ef4444;color:white}
+.btn-verde{background:#22c55e;color:white}
+.btn-amarillo{background:#facc15;color:black}
+.btn-gris{background:#334155;color:white}
+.btn-azul{background:#3b82f6;color:white}
+.foto{width:70px;height:70px;border-radius:50%;object-fit:cover;background:#475569;display:flex;align-items:center;justify-content:center;font-size:30px;margin:auto}
+.oculto{display:none}
+.chat-box{height:180px;overflow-y:auto;background:#0f172a;padding:10px;border-radius:8px;font-size:14px}
+.msg{margin:5px 0;padding:8px;background:#334155;border-radius:8px}
+.alerta{border:3px solid #ef4444;animation:parpadeo 1s infinite}
+@keyframes parpadeo{50%{background:#7f1d1d}}
+table{width:100%;font-size:13px;border-collapse:collapse}
+td,th{border:1px solid #475569;padding:6px;text-align:left}
+.pago-card{border:2px solid #facc15}
+</style>
+</head>
+<body>
+
+<div id="app-conductor">
+<div class="logo">🚕</div>
+<h1>ALERTA CONDUCTOR</h1>
+<div class="sub">Red de ayuda entre conductores - Santo Tomé</div>
+
+<div id="pantalla-registro" class="card">
+<h3>📝 REGISTRO CONDUCTOR</h3>
+<input id="nombre" placeholder="Nombre completo">
+<input id="dni" placeholder="DNI">
+<input id="patente" placeholder="Patente del auto">
+<input id="auto" placeholder="Auto / Modelo / Color">
+<input id="telefono" placeholder="Teléfono / WhatsApp">
+<select id="emergencia">
+<option value="">Contacto de emergencia</option>
+<option>Esposa/o</option><option>Madre</option><option>Padre</option><option>Hijo/a</option><option>Hermano/a</option><option>Amigo/a</option>
+</select>
+<input id="telEmergencia" placeholder="Teléfono emergencia">
+<input id="direccion" placeholder="Dirección">
+<select id="plan">
+<option>Plan 1 mes - $5000</option>
+<option>Plan 6 meses - $25000</option>
+<option>Plan 12 meses - $45000</option>
+</select>
+<label style="font-size:13px"><input type="checkbox" id="sonido" checked style="width:auto"> Activar sonido de alerta SÍ / NO</label>
+<button class="btn-verde" onclick="registrar()">✅ REGISTRARME Y ACTIVAR</button>
+<p style="font-size:12px;color:#94a3b8;text-align:center">Al registrarte aceptás ser visible para otros conductores en caso de emergencia.</p>
+</div>
+
+<div id="pantalla-principal" class="oculto">
+<div class="card" style="text-align:center">
+<div class="foto">👤</div>
+<h3 id="saludo">Hola</h3>
+<p id="miPatente"></p>
+<p id="miPlan" style="color:#facc15;font-weight:bold"></p>
+<p id="miUbicacion">📍 Buscando GPS...</p>
+</div>
+
+<div class="card alerta">
+<h3 style="text-align:center">🆘 ¿NECESITÁS AYUDA?</h3>
+<button class="btn-rojo" onclick="mandarSOS()">🆘 AYUDA - MANDAR ALERTA</button>
+<button class="btn-gris" onclick="estoyBien()">✅ YA ESTOY BIEN</button>
+<p style="font-size:12px;text-align:center">Al apretar AYUDA les llega a todos los conductores cerca + Admin</p>
+</div>
+
+<div class="card">
+<h3>💬 CHAT DE CONDUCTORES</h3>
+<div id="chat" class="chat-box"></div>
+<input id="mensaje" placeholder="Escribí un mensaje...">
+<button class="btn-azul" onclick="mandarChat()">ENVIAR</button>
+</div>
+
+<div class="card pago-card">
+<h3>💳 MI SUSCRIPCIÓN</h3>
+<p id="estadoPago">Sin pago registrado</p>
+<select id="planPago">
+<option>Plan 1 mes - $5000</option>
+<option>Plan 6 meses - $25000</option>
+<option>Plan 12 meses - $45000</option>
+</select>
+<button class="btn-amarillo" onclick="pagar()">💳 PAGAR SUSCRIPCIÓN</button>
+</div>
+</div>
+</div>
+
+<div id="app-admin" class="oculto">
+<div class="logo">🛡️</div>
+<h1>PANEL ADMIN</h1>
+<div class="sub">Control total - Alerta Conductor</div>
+<div class="card"><h3>📊 Conductores registrados: <span id="total">0</span></h3><div id="lista"></div></div>
+<div class="card"><h3>💬 Chat - Moderación</h3><div id="chatAdmin" class="chat-box"></div></div>
+<div class="card"><h3>🚨 Alertas</h3><div id="alertasAdmin">Sin alertas</div></div>
+<div class="card"><h3>💰 Pagos</h3><div id="pagosAdmin">Sin pagos aún</div></div>
+</div>
+
+<script>
+const socket = io('https://alerta-conductor.onrender.com');
+let miNombre = "";
+let miUbicacion = "Sin GPS";
+let conductoresGlobal = [];
+
+if(window.location.search.includes('admin=1')){
+  document.getElementById('app-conductor').classList.add('oculto');
+  document.getElementById('app-admin').classList.remove('oculto');
+}
+
+if(navigator.geolocation){
+  navigator.geolocation.watchPosition(p=>{
+    miUbicacion = `📍 Lat: ${p.coords.latitude.toFixed(5)}, Lng: ${p.coords.longitude.toFixed(5)}`;
+    let el = document.getElementById('miUbicacion'); if(el) el.innerText = miUbicacion;
+  });
+}
+
+function registrar(){
+  miNombre = document.getElementById('nombre').value;
+  let datos = {
+    nombre: miNombre,
+    dni: document.getElementById('dni').value,
+    patente: document.getElementById('patente').value,
+    auto: document.getElementById('auto').value,
+    telefono: document.getElementById('telefono').value,
+    emergencia: document.getElementById('emergencia').value,
+    telEmergencia: document.getElementById('telEmergencia').value,
+    direccion: document.getElementById('direccion').value,
+    plan: document.getElementById('plan').value,
+    sonido: document.getElementById('sonido').checked,
+    ubicacion: miUbicacion,
+    fecha: new Date().toLocaleString('es-AR')
+  };
+  if(!miNombre || !datos.patente){ alert('Completá nombre y patente'); return; }
+  socket.emit('registro', datos);
+  document.getElementById('pantalla-registro').classList.add('oculto');
+  document.getElementById('pantalla-principal').classList.remove('oculto');
+  document.getElementById('saludo').innerText = 'Hola, ' + miNombre;
+  document.getElementById('miPatente').innerText = datos.auto + ' - ' + datos.patente;
+  document.getElementById('miPlan').innerText = datos.plan;
+  alert('¡Registrado! Ya estás conectado a la red.');
+}
+
+function mandarSOS(){
+  if(!confirm('¿MANDAR ALERTA DE AYUDA A TODOS?')) return;
+  socket.emit('sos', { nombre: miNombre, ubicacion: miUbicacion, hora: new Date().toLocaleTimeString('es-AR'), patente: document.getElementById('patente').value });
+  alert('ALERTA ENVIADA. Ayuda en camino.');
+}
+
+function estoyBien(){
+  socket.emit('estoy_bien', { nombre: miNombre });
+  alert('Avisaste que estás bien.');
+}
+
+function mandarChat(){
+  let m = document.getElementById('mensaje').value;
+  if(!m) return;
+  socket.emit('chat', { autor: miNombre || 'Anónimo', texto: m, hora: new Date().toLocaleTimeString('es-AR') });
+  document.getElementById('mensaje').value = '';
+}
+
+function pagar(){
+  let plan = document.getElementById('planPago').value;
+  socket.emit('pago', { conductorId: miNombre, plan: plan });
+  document.getElementById('estadoPago').innerText = 'Pago enviado: ' + plan + ' - Esperando confirmación Admin';
+  alert('Pago enviado. El Admin lo va a confirmar.');
+}
+
+socket.on('init', (data)=>{
+  conductoresGlobal = data.conductores || [];
+  actualizarAdmin();
+  (data.chats||[]).forEach(mostrarChat);
+});
+socket.on('actualizar_conductores', (lista)=>{ conductoresGlobal = lista; actualizarAdmin(); });
+socket.on('nuevo_chat', mostrarChat);
+socket.on('ALERTA_SOS', (d)=>{
+  document.getElementById('alertasAdmin').innerHTML = `<b style="color:#ef4444">🚨 ${d.nombre} - ${d.patente} - ${d.ubicacion} - ${d.hora}</b>`;
+  if(document.getElementById('sonido')?.checked){
+    let a = new Audio('https://actions.google.com/sounds/v1/alarms/alarm_clock.ogg'); a.play().catch(()=>{});
+  }
+  alert(`🚨 ALERTA SOS: ${d.nombre} necesita ayuda - ${d.ubicacion}`);
+});
+socket.on('ESTOY_BIEN', (d)=>{ alert(`✅ ${d.nombre} ya está bien`); });
+socket.on('pago_recibido', (d)=>{
+  document.getElementById('pagosAdmin').innerHTML = `💰 ${d.conductorId} pagó ${d.plan} - Vence: ${d.vence}`;
+  alert(`💰 PAGO RECIBIDO: ${d.conductorId} - ${d.plan}`);
+});
+
+function mostrarChat(m){
+  let div = document.createElement('div'); div.className='msg'; div.innerText = `${m.hora} - ${m.autor}: ${m.texto}`;
+  document.getElementById('chat')?.appendChild(div);
+  document.getElementById('chatAdmin')?.appendChild(div.cloneNode(true));
+}
+function actualizarAdmin(){
+  document.getElementById('total').innerText = conductoresGlobal.length;
+  let html = '<table><tr><th>Nombre</th><th>Patente</th><th>Tel</th><th>Plan</th><th>Ubicación</th></tr>';
+  conductoresGlobal.forEach(c=>{
+    html += `<tr><td>${c.nombre}</td><td>${c.patente}</td><td>${c.telefono}</td><td>${c.plan||''} ${c.suscripcion||''}</td><td>${c.ubicacion||''}</td></tr>`;
+  });
+  html += '</table>';
+  document.getElementById('lista').innerHTML = html;
+}
+</script>
+</body>
+</html>
