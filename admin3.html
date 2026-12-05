@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Admin V4 - Alerta Conductor</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet.draw/1.0.4/leaflet.draw.css">
+<style>
+body{font-family:Arial;margin:0;background:#eef2f7;display:flex}aside{width:250px;background:#111827;color:#fff;padding:18px;min-height:100vh;flex-shrink:0}
+aside button{width:100%;text-align:left;padding:14px;border:0;border-radius:10px;background:transparent;color:#fff;cursor:pointer;font-size:15px;margin-bottom:6px}
+aside button.act,aside button:hover{background:#2563eb}main{flex:1;padding:16px;overflow:auto}
+.box{background:#fff;padding:16px;border-radius:14px;margin-bottom:14px;box-shadow:0 1px 4px #0001}
+.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}.mini{background:#fff;padding:14px;border-radius:14px;cursor:pointer;border:2px solid transparent}.mini:hover{border-color:#2563eb}.mini b{font-size:24px}.mini p{margin:4px 0 0;color:#666;font-size:13px}
+#map,#mapZonas{height:460px;border-radius:12px}
+.card{border:1px solid #e5e7eb;padding:12px;border-radius:12px;margin-bottom:10px;display:flex;gap:12px;background:#f9fafb}.card img{width:64px;height:64px;border-radius:50%;object-fit:cover}
+.btn{padding:8px 11px;border:0;border-radius:8px;background:#2563eb;color:#fff;cursor:pointer;margin:2px;font-weight:bold}.btn2{background:#dc2626}.btn3{background:#d97706}.btn4{background:#16a34a}.btngris{background:#6b7280}
+input,select{padding:11px;width:100%;border-radius:10px;border:1px solid #ccc;margin-bottom:8px}
+.alerta{background:#fef2f2;border-left:5px solid #dc2626;padding:12px;border-radius:10px;margin-bottom:8px}
+.zona{background:#fffbeb;padding:10px;border-radius:10px;margin-bottom:8px;border:1px solid #fde68a}
+.chatwrap{background:#ece5dd;padding:12px;border-radius:12px}.msg{background:#fff;padding:10px 12px;border-radius:12px;margin-bottom:8px;max-width:85%;display:flex;gap:10px}.msg img{width:38px;height:38px;border-radius:50%;object-fit:cover}.msg.mio{background:#dcf8c6;margin-left:auto}
+.sos{position:fixed;top:0;left:0;right:0;background:#dc2626;color:#fff;padding:12px;text-align:center;font-weight:bold;z-index:9999;display:none}
+</style></head><body>
+<div id="sosBanner" class="sos">🚨 SOS <span id="sosTexto"></span> <button onclick="cerrarSOS()" style="padding:7px 12px;border:0;border-radius:8px;background:#fff;font-weight:bold">VER UBICACIÓN</button></div>
+<aside>
+<div style="display:flex;gap:10px;align-items:center;margin-bottom:18px"><div style="width:46px;height:46px;background:#2563eb;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:24px">🛡️</div><div><b>PANEL<br>ADMIN</b><br><small style="color:#9ca3af">Santo Tomé</small></div></div>
+<button onclick="ver('inicio',this)" class="act">🏠 Inicio / Mapa</button>
+<button onclick="ver('choferes',this)">👥 Choferes</button>
+<button onclick="ver('zonas',this)">⚠️ Zonas Peligrosas</button>
+<button onclick="ver('alertas',this)">🚨 Alertas / SOS</button>
+<button onclick="ver('chat',this)">💬 Chat</button>
+<button onclick="ver('subs',this)">💳 Suscripciones</button>
+<hr><p>Claudio Alberto<br><span style="color:#4ade80">● Administrador</span></p>
+</aside>
+<main>
+<div class="box"><h2 style="margin:0">Modo Administración</h2><p style="margin:4px 0 0;color:#666">Todo el control desde acá. Tocá los cuadros de abajo para ver el detalle.</p></div>
+<div id="inicio">
+<div class="cards">
+<div class="mini" onclick="ver('choferes',document.querySelectorAll('aside button')[1])"><b id="nChoferes">3</b><p>👥 Choferes registrados<br><small>Tocá para ver</small></p></div>
+<div class="mini" onclick="verConectados()"><b id="nConectados">2 🟢</b><p>Conectados ahora<br><small>Tocá para ver</small></p></div>
+<div class="mini" onclick="ver('alertas',document.querySelectorAll('aside button')[3])"><b id="nAlertas">2</b><p>Alertas hoy<br><small>Tocá para ver - Duran 20 min</small></p></div>
+<div class="mini" onclick="ver('subs',document.querySelectorAll('aside button')[5])"><b>$17.000</b><p>Suscripciones activas<br><small>Tocá para ver</small></p></div>
+</div>
+<div class="box"><h3>🗺️ Mapa Principal</h3><div id="map"></div></div>
+<div id="detalleInicio" class="box" style="display:none"><h3 id="tituloDetalle"></h3><div id="contDetalle"></div></div>
+</div>
+<div id="choferes" class="box" style="display:none"><h2>👥 Choferes</h2><button class="btn btn4" onclick="agregarChofer()">➕ AGREGAR CHOFER NUEVO</button><br><br><input id="buscar" placeholder="🔍 Buscar..." oninput="filtrar()"><div id="lista"></div></div>
+<div id="zonas" class="box" style="display:none"><h2>⚠️ Zonas Peligrosas - Solo Administrador</h2><p>Acá SÍ está el mapa. Botón ADMINISTRAR, dibujás por cuadras, ponés nombre y color.</p><input id="nombreZona" placeholder="Ej: Zona Peligrosa 1 - Barrio Las Vegas"><label>Elegí el color de la zona:</label><input type="color" id="colorZona" value="#ff0000" style="height:50px"><button class="btn btn2" onclick="activarDibujo()">✏️ ADMINISTRAR ZONAS - Dibujar en el mapa</button><p id="infoDibujo" style="font-weight:bold;color:#dc2626"></p><div id="mapZonas"></div><h3>Mis zonas:</h3><div id="listaZonas"></div></div>
+<div id="alertas" class="box" style="display:none"><h2>🚨 Alertas / SOS - Duran 20 minutos y se borran solas</h2><button class="btn btn2" onclick="simularSOS()">🔴 PROBAR SOS</button><br><br><div id="listaAlertas"></div></div>
+<div id="chat" class="box" style="display:none"><h2>💬 Chat - Estilo WhatsApp</h2><p>Los socios hablan entre ellos. Vos como admin podés borrar, bloquear o modificar mensajes.</p><div class="chatwrap"><div id="listaChat"></div><input id="textoChat" placeholder="Escribí como administrador..."><button class="btn btn4" onclick="enviarChat()">➤ Enviar</button></div></div>
+<div id="subs" class="box" style="display:none"><h2>💳 Suscripciones</h2><p>Renovar por 1, 2, 3, 4, 6 o 12 meses. Podés eliminar al usuario.</p><div id="listaSubs"></div></div>
+</main>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.draw/1.0.4/leaflet.draw.js"></script>
+<script>
+let map=L.map('map').setView([-31.65,-60.71],13);L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(map);
+let mapZonas=null, drawnZonas=null;
+let choferes=[
+{id:1,nombre:'Juan Pérez',tel:'342-5111111',dni:'30111222',auto:'Corsa Gris',patente:'ABC123',foto:'https://i.pravatar.cc/100?img=12',lat:-31.65,lng:-60.71,online:true,plan:'MENSUAL $5000',inicio:'01/11/2026',vence:'01/12/2026',permanencia:'1 mes',dir:'Av. 7 de Marzo 1234',bloqueado:0},
+{id:2,nombre:'María López',tel:'342-5222222',dni:'32111333',auto:'Siena Blanco',patente:'XYZ789',foto:'https://i.pravatar.cc/100?img=32',lat:-31.66,lng:-60.72,online:false,plan:'TRIMESTRAL $12000',inicio:'01/10/2026',vence:'01/01/2027',permanencia:'3 meses',dir:'Mitre 456',bloqueado:0},
+{id:3,nombre:'Carlos Gómez',tel:'342-5333333',dni:'28111444',auto:'Logan Negro',patente:'DEF456',foto:'https://i.pravatar.cc/100?img=53',lat:-31.64,lng:-60.70,online:true,plan:'ANUAL $40000',inicio:'01/01/2026',vence:'01/01/2027',permanencia:'12 meses',dir:'Belgrano 789',bloqueado:0}];
+let zonas=[{nombre:'Zona Peligrosa 1 - Ruta 19',color:'#ff0000'}];
+let alertas=[{t:'🚨 Accidente en Ruta 19',q:'Juan Pérez',h:'Hace 10 min',dir:'Ruta 19 Km 5',creado:Date.now()},{t:'⚠️ Control policial',q:'María López',h:'Hace 30 min',dir:'Av. 7 de Marzo',creado:Date.now()}];
+let chats=[{id:1,de:'Juan Pérez',foto:'https://i.pravatar.cc/100?img=12',msg:'Hola, ¿hay zona peligrosa en Ruta 19?',h:'10:15',bloqueado:false},{id:2,de:'María López',foto:'https://i.pravatar.cc/100?img=32',msg:'Se me cortó la app',h:'09:40',bloqueado:false},{id:3,de:'Carlos Gómez',foto:'https://i.pravatar.cc/100?img=53',msg:'Gracias por el aviso',h:'09:10',bloqueado:false}];
+function ver(id,btn){['inicio','choferes','zonas','alertas','chat','subs'].forEach(s=>{let e=document.getElementById(s);if(e)e.style.display=s==id?'block':'none'});document.querySelectorAll('aside button').forEach(b=>b.classList.remove('act'));if(btn)btn.classList.add('act');if(id=='inicio')setTimeout(()=>{map.invalidateSize();dibujarMapa()},200);if(id=='zonas')initMapaZonas()}
+function verConectados(){ver('inicio',document.querySelectorAll('aside button')[0]);let c=choferes.filter(x=>x.online);document.getElementById('detalleInicio').style.display='block';document.getElementById('tituloDetalle').innerText='🟢 Conectados ahora ('+c.length+')';document.getElementById('contDetalle').innerHTML=c.map(x=>`<p><b>${x.nombre}</b> - ${x.patente} - ${x.auto} - ${x.tel} - ${x.dir}</p>`).join('')||'Nadie conectado';window.scrollTo(0,400)}
+function initMapaZonas(){if(mapZonas)return;setTimeout(()=>{mapZonas=L.map('mapZonas').setView([-31.65,-60.71],13);L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(mapZonas);drawnZonas=new L.FeatureGroup();mapZonas.addLayer(drawnZonas);let dc=new L.Control.Draw({edit:{featureGroup:drawnZonas},draw:{polygon:true,rectangle:true,circle:false,marker:false,polyline:false,circlemarker:false}});mapZonas.addControl(dc);mapZonas.on(L.Draw.Event.CREATED,function(e){let nom=document.getElementById('nombreZona').value||prompt('Nombre: Ej Zona Peligrosa 1','Zona Peligrosa '+(zonas.length+1));let col=document.getElementById('colorZona').value;e.layer.setStyle({color:col,fillColor:col,fillOpacity:0.4});drawnZonas.addLayer(e.layer);zonas.push({nombre:nom,color:col});pintar();alert('✅ Zona guardada: '+nom)});mapZonas.invalidateSize()},300)}
+function activarDibujo(){initMapaZonas();document.getElementById('infoDibujo').innerText='✅ Ahora dibujá en el mapa de abajo: tocá el ícono ⬠ arriba a la izquierda, encerrá las cuadras y cerrá el dibujo.';document.getElementById('mapZonas').scrollIntoView()}
+function pintar(){
+document.getElementById('nChoferes').innerText=choferes.length;document.getElementById('nConectados').innerText=choferes.filter(c=>c.online).length+' 🟢';document.getElementById('nAlertas').innerText=alertas.length;
+document.getElementById('lista').innerHTML=choferes.map(c=>`<div class="card"><img src="${c.foto}"><div style="flex:1"><b>${c.nombre}</b> ${c.bloqueado?`⛔ BLOQUEADO ${c.bloqueado} DÍAS`:''}<br>📱 ${c.tel} | DNI ${c.dni}<br>🚗 ${c.auto} | ${c.patente}<br>📍 ${c.dir}<br>${c.online?'🟢 CONECTADO':'🔴 DESCONECTADO'} - ${c.plan}</div><div><button class="btn" onclick="ubicar(${c.lat},${c.lng},'${c.nombre}')">📍 Ubicación</button><br><button class="btn btn3" onclick="advertir('${c.nombre}')">⚠️ Atención</button><br><button class="btn btn2" onclick="bloquear(${c.id})">⛔ Bloquear</button><br><button class="btn btn4" onclick="verDetalle(${c.id})">👁️ Datos</button><br><button class="btn btn2" onclick="eliminarChofer(${c.id})">🗑️ Eliminar chofer</button></div></div>`).join('');
+document.getElementById('listaSubs').innerHTML=choferes.map(c=>`<div class="card"><img src="${c.foto}"><div style="flex:1"><b>${c.nombre}</b> - ${c.patente}<br>Plan: ${c.plan}<br>Inicio ${c.inicio} | Vence ${c.vence} | Permanencia ${c.permanencia}</div><div><select id="ren${c.id}"><option>1 mes</option><option>2 meses</option><option>3 meses</option><option>4 meses</option><option>6 meses</option><option>12 meses</option></select><button class="btn btn4" onclick="renovar(${c.id})">Renovar</button><br><button class="btn btn2" onclick="eliminarChofer(${c.id})">🗑️ Eliminar usuario</button></div></div>`).join('');
+document.getElementById('listaAlertas').innerHTML=alertas.length?alertas.map(a=>`<div class="alerta"><b>${a.t}</b><br>De ${a.q} - ${a.h}<br>📍 ${a.dir}<br><small>Se borra sola a los 20 minutos</small></div>`).join(''):'<p>No hay alertas. Se borraron porque pasaron 20 min.</p>';
+document.getElementById('listaChat').innerHTML=chats.map(ch=>`<div class="msg ${ch.de=='Administrador'?'mio':''}"><img src="${ch.foto}"><div style="flex:1"><b>${ch.de}</b> <small>${ch.h}</small><br>${ch.bloqueado?'🔒 MENSAJE BLOQUEADO POR ADMIN':ch.msg}<br><button class="btn btngris" onclick="borrarMsg(${ch.id})">🗑️ Borrar</button><button class="btn btn3" onclick="modificarMsg(${ch.id})">✏️ Modificar</button><button class="btn btn2" onclick="bloquearMsg(${ch.id})">🔒 Bloquear</button></div></div>`).join('');
+document.getElementById('listaZonas').innerHTML=zonas.map((z,i)=>`<div class="zona" style="border-left:6px solid ${z.color}"><b>${z.nombre}</b> - Color <span style="display:inline-block;width:16px;height:16px;background:${z.color};border-radius:50%"></span> <button class="btn btn2" onclick="borrarZona(${i})">Eliminar</button></div>`).join('');
+}
+function filtrar(){let q=document.getElementById('buscar').value.toLowerCase();let f=choferes.filter(c=>(c.nombre+c.patente).toLowerCase().includes(q));document.getElementById('lista').innerHTML=f.map(c=>`<p>${c.nombre} - ${c.patente}</p>`).join('')}
+function dibujarMapa(){map.eachLayer(l=>{if(l instanceof L.Marker)map.removeLayer(l)});choferes.filter(c=>c.online).forEach(c=>L.marker([c.lat,c.lng]).addTo(map).bindPopup(c.nombre))}
+function ubicar(lat,lng,n){ver('inicio',document.querySelectorAll('aside button')[0]);setTimeout(()=>{map.setView([lat,lng],16);L.marker([lat,lng]).addTo(map).bindPopup(n).openPopup()},300)}
+function verDetalle(id){let c=choferes.find(x=>x.id==id);alert(`DATOS\n${c.nombre}\nDNI ${c.dni}\nTel ${c.tel}\n${c.dir}\n${c.auto} - ${c.patente}\nPlan ${c.plan}\nVence ${c.vence}`)}
+function bloquear(id){let d=prompt('¿Cuántos días? 1, 3, 7, 15 o 30','7');if(d){choferes.find(x=>x.id==id).bloqueado=d;pintar()}}
+function advertir(n){let m=prompt('Motivo:\n1 Mal uso de la app\n2 Vocabulario\n3 Faltó a un viaje\n4 Otro','1');alert('⚠️ Llamado de atención a '+n+' motivo '+m)}
+function eliminarChofer(id){let c=choferes.find(x=>x.id==id);if(confirm('¿Seguro querés ELIMINAR a '+c.nombre+'?')){choferes=choferes.filter(x=>x.id!=id);pintar();alert('🗑️ Eliminado '+c.nombre)}}
+function agregarChofer(){let n=prompt('Nombre del chofer nuevo:','Nuevo Chofer');if(!n)return;let p=prompt('Patente:','AAA111');let t=prompt('Teléfono:','342-');let a=prompt('Auto:','Corsa');choferes.push({id:Date.now(),nombre:n,tel:t,dni:'-',auto:a,patente:p,foto:'https://i.pravatar.cc/100?img=5',lat:-31.65,lng:-60.71,online:false,plan:'MENSUAL $5000',inicio:'Hoy',vence:'En 1 mes',permanencia:'1 mes',dir:'Santo Tomé',bloqueado:0});pintar();alert('✅ Agregado '+n)}
+function renovar(id){let v=document.getElementById('ren'+id).value;let c=choferes.find(x=>x.id==id);c.permanencia=v;c.plan=v.toUpperCase();pintar();alert('✅ Renovado por '+v)}
+function borrarZona(i){if(confirm('¿Borrar zona?')){zonas.splice(i,1);pintar()}}
+function enviarChat(){let t=document.getElementById('textoChat').value;if(!t)return;chats.push({id:Date.now(),de:'Administrador',foto:'https://i.pravatar.cc/100?img=12',msg:t,h:'Ahora',bloqueado:false});document.getElementById('textoChat').value='';pintar()}
+function borrarMsg(id){if(confirm('¿Borrar mensaje?')){chats=chats.filter(c=>c.id!=id);pintar()}}
+function modificarMsg(id){let n=prompt('Nuevo texto del mensaje:','');if(n!==null){chats.find(c=>c.id==id).msg=n;pintar()}}
+function bloquearMsg(id){chats.find(c=>c.id==id).bloqueado=true;pintar()}
+function simularSOS(){let c=choferes[0];document.getElementById('sosTexto').innerText=c.nombre+' SOS - '+c.patente+' - '+c.dir;document.getElementById('sosBanner').style.display='block';alertas.unshift({t:'🆘 SOS - '+c.nombre,q:c.nombre,h:'AHORA',dir:c.dir,creado:Date.now()});pintar()}
+function cerrarSOS(){document.getElementById('sosBanner').style.display='none';ubicar(choferes[0].lat,choferes[0].lng,choferes[0].nombre)}
+setInterval(()=>{let ahora=Date.now();let antes=alertas.length;alertas=alertas.filter(a=>ahora-a.creado<20*60*1000);if(alertas.length!=antes)pintar()},10000);
+setInterval(()=>{choferes.forEach(c=>{if(c.online){c.lat+=(Math.random()-0.5)*0.001;c.lng+=(Math.random()-0.5)*0.001}});if(document.getElementById('inicio').style.display!=='none')dibujarMapa()},3000);
+pintar();dibujarMapa();
+</script></body></html>
